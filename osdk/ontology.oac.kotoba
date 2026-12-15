@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isco-3351
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.customsinspectiondocumentation.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isco-3351")
+  (:iri-base "https://itonami.cloud/ns/customs-inspection-documentation#")
+
+  (class :customs-inspection-documentation/InspectionRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:customs-inspection-documentation/DomainGovernedArtifact])
+    (:primary-key :customs-inspection-documentation/entityId)
+    (:required [:customs-inspection-documentation/entityId :customs-inspection-documentation/cargoDescription :customs-inspection-documentation/inspectionOutcome :customs-inspection-documentation/laneIdentifier :customs-inspection-documentation/inspectionTimestamp :customs-inspection-documentation/documentationComplete])
+    (:invariant "No actor operation may exceed the allowedOperations list in the active GovernorPolicy; any operation outside the allowlist must be denied at")
+    (:meaning "Enforces that actor operations remain within the documentation-only scope defined by ISCO-08 3351, structurally preventing search, seizure,"))
+
+  (class :customs-inspection-documentation/LaneSchedule
+    (:extends [:kotoba/Resource])
+    (:implements [:customs-inspection-documentation/DomainGovernedArtifact])
+    (:primary-key :customs-inspection-documentation/entityId)
+    (:required [:customs-inspection-documentation/entityId :customs-inspection-documentation/laneName :customs-inspection-documentation/scheduledShiftStart :customs-inspection-documentation/scheduledShiftEnd :customs-inspection-documentation/staffingCount :customs-inspection-documentation/equipmentReady])
+    (:invariant "Every AuditLedgerEntry must have a tamperEvident flag set to true and an entryTimestamp that is monotonically non-decreasing; no existing en")
+    (:meaning "Ensures the audit ledger maintains append-only immutability and tamper-evident integrity for public transparency of inspection documentation"))
+
+  (class :customs-inspection-documentation/EquipmentProcurement
+    (:extends [:kotoba/Resource])
+    (:implements [:customs-inspection-documentation/DomainGovernedArtifact])
+    (:primary-key :customs-inspection-documentation/entityId)
+    (:required [:customs-inspection-documentation/entityId :customs-inspection-documentation/equipmentType :customs-inspection-documentation/orderAmount :customs-inspection-documentation/deliveryDate :customs-inspection-documentation/complianceFiled :customs-inspection-documentation/vendorReference])
+    (:invariant "A LaneSchedule with equipmentReady set to false must not have any associated InspectionRecord with a documentationComplete flag set to true")
+    (:meaning "Maintains consistency between lane staffing schedules and equipment readiness, ensuring that inspection operations are only scheduled when r"))
+
+  (class :customs-inspection-documentation/GovernorPolicy
+    (:extends [:kotoba/Resource])
+    (:implements [:customs-inspection-documentation/DomainGovernedArtifact])
+    (:primary-key :customs-inspection-documentation/entityId)
+    (:required [:customs-inspection-documentation/entityId :customs-inspection-documentation/policyScope :customs-inspection-documentation/allowedOperations :customs-inspection-documentation/enforcementLevel :customs-inspection-documentation/lastModified :customs-inspection-documentation/isActive])
+    (:invariant "An EquipmentProcurement linked to a BorderFacility via facilityUsesEquipment must have complianceFiled set to true before the associated fac")
+    (:meaning "Ensures that equipment procurement records maintain compliance documentation before equipment can be associated with active border facility"))
+
+  (class :customs-inspection-documentation/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:customs-inspection-documentation/DomainGovernedArtifact])
+    (:primary-key :customs-inspection-documentation/entityId)
+    (:required [:customs-inspection-documentation/entityId :customs-inspection-documentation/actorIdentifier :customs-inspection-documentation/actionType :customs-inspection-documentation/governorDecision :customs-inspection-documentation/entryTimestamp :customs-inspection-documentation/tamperEvident])
+    (:invariant "An InspectionRecord must have all of cargoDescription, inspectionOutcome, laneIdentifier, and inspectionTimestamp populated before documenta")
+    (:meaning "Guarantees that inspection records capture sufficient documentation for border integrity and trade facilitation without implying enforcement"))
+
+  (class :customs-inspection-documentation/BorderFacility
+    (:extends [:kotoba/Resource])
+    (:implements [:customs-inspection-documentation/DomainGovernedArtifact])
+    (:primary-key :customs-inspection-documentation/entityId)
+    (:required [:customs-inspection-documentation/entityId :customs-inspection-documentation/facilityName :customs-inspection-documentation/facilityCode :customs-inspection-documentation/laneCount :customs-inspection-documentation/operationalSince :customs-inspection-documentation/isOperational])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A physical border inspection facility containing lanes, equipment, and personnel, serving as the operational context for inspection records."))
+
+  (relation :customs-inspection-documentation/facilityContainsLane
+    (:from :customs-inspection-documentation/BorderFacility)
+    (:to :customs-inspection-documentation/LaneSchedule)
+    (:foreign-key :customs-inspection-documentation/entityId))
+
+  (relation :customs-inspection-documentation/laneScheduleCoversInspection
+    (:from :customs-inspection-documentation/LaneSchedule)
+    (:to :customs-inspection-documentation/InspectionRecord)
+    (:foreign-key :customs-inspection-documentation/entityId))
+
+  (relation :customs-inspection-documentation/facilityUsesEquipment
+    (:from :customs-inspection-documentation/BorderFacility)
+    (:to :customs-inspection-documentation/EquipmentProcurement)
+    (:foreign-key :customs-inspection-documentation/entityId))
+
+  (relation :customs-inspection-documentation/governorPolicyConstrainsActor
+    (:from :customs-inspection-documentation/GovernorPolicy)
+    (:to :customs-inspection-documentation/AuditLedgerEntry)
+    (:foreign-key :customs-inspection-documentation/entityId))
+
+  (relation :customs-inspection-documentation/inspectionRecordLoggedByActor
+    (:from :customs-inspection-documentation/InspectionRecord)
+    (:to :customs-inspection-documentation/AuditLedgerEntry)
+    (:foreign-key :customs-inspection-documentation/entityId))
+
+  (action :customs-inspection-documentation/log-inspection-record
+    (:target :customs-inspection-documentation/InspectionRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new inspection record documenting a customs inspection event, gated by the governor policy to ensure documentation-only scope."))
+
+  (action :customs-inspection-documentation/schedule-lane-operation
+    (:target :customs-inspection-documentation/LaneSchedule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates or updates a lane staffing schedule, coordinating inspector shifts and equipment readiness for border operations."))
+
+  (action :customs-inspection-documentation/flag-inspection-concern
+    (:target :customs-inspection-documentation/InspectionRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Flags an existing inspection record with a documentation concern for follow-up review, without implying enforcement authority."))
+
+  (action :customs-inspection-documentation/coordinate-supply-chain
+    (:target :customs-inspection-documentation/EquipmentProcurement)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Updates procurement paperwork for inspection equipment, tracking delivery status and compliance filing."))
+
+  (action :customs-inspection-documentation/enforce-governor-policy
+    (:target :customs-inspection-documentation/GovernorPolicy)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Activates, deactivates, or modifies a governor policy to constrain actor operations within the documentation domain."))
+
+  (action :customs-inspection-documentation/append-audit-entry
+    (:target :customs-inspection-documentation/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends a tamper-evident entry to the audit ledger, recording actor actions and governor decisions for public transparency."))
+
+)
