@@ -1,23 +1,16 @@
-export {
-  appendAuditEntry,
-  coordinateSupplyChain,
-  enforceGovernorPolicy,
-  flagInspectionConcern,
-  logInspectionRecord,
-  scheduleLaneOperation,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  AuditLedgerEntry,
-  BorderFacility,
-  EquipmentProcurement,
-  GovernorPolicy,
-  InspectionRecord,
-  LaneSchedule,
+  RepositoryAnchor,
+  Isco3351ConceptNode,
+  Isco3351CrosswalkEdge,
+  Isco3351Receipt,
+  Isco3351SchemeEntry,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';
